@@ -1,0 +1,87 @@
+Bạn đang đi đúng hướng 👍. Cái format `TASK: a+b` chỉ là **protocol rất sơ khai** (chỉ truyền được 1 loại thông điệp duy nhất).
+Nếu muốn hỗ trợ **bài toán phức tạp hơn** (ví dụ: nhiều loại bài, nhiều bước, kèm metadata), thì cần **một giao thức tổng quát hơn**.
+
+---
+
+## 🔑 Các nguyên tắc khi thiết kế giao thức
+
+1. **Cấu trúc rõ ràng**: phải phân biệt được loại thông điệp, nội dung, độ dài.
+2. **Độ tin cậy**: có ACK hoặc thông báo lỗi để tránh mất dữ liệu.
+3. **Hiệu suất**: packet gọn, dễ parse, không dư thừa.
+4. **An toàn**: có thể thêm xác thực, mã hóa (sau này).
+5. **Khả năng mở rộng**: dễ thêm loại message mới mà không phá vỡ giao thức cũ.
+
+---
+
+## 📜 Một thiết kế protocol tổng quát hơn
+
+Bạn có thể thiết kế theo kiểu **Message = Header + Payload**.
+
+Ví dụ **định dạng text-based** (dễ debug):
+
+```
+TYPE:TASK
+ID:12345
+CONTENT:{"expr":"(3+4)*5","level":"hard"}
+END
+```
+
+hoặc **định dạng JSON gọn**:
+
+```json
+{
+  "type": "TASK",
+  "id": 12345,
+  "expr": "(3+4)*5",
+  "level": "hard"
+}
+```
+
+* `type`: loại message (`TASK`, `RESULT`, `ERROR`, `ACK`…)
+* `id`: mã định danh (để ghép task với kết quả)
+* `expr`: nội dung bài toán
+* `level`: thông tin thêm (độ khó, category, …)
+
+### Response từ client có thể là:
+
+```json
+{
+  "type": "RESULT",
+  "id": 12345,
+  "answer": 35,
+  "status": "OK"
+}
+```
+
+---
+
+## 📌 Các loại thông điệp cần có
+
+1. **TASK** – server gửi đề bài.
+2. **RESULT** – client gửi kết quả.
+3. **ACK** – server xác nhận đã nhận đúng.
+4. **ERROR** – báo lỗi nếu parse sai, hoặc format sai.
+5. **CONTROL** – có thể dùng để ping, reset, hay thông báo trạng thái.
+
+---
+
+## 🔐 Độ tin cậy & bảo mật
+
+* Nếu muốn chắc chắn client nhận được, có thể dùng cơ chế **ACK/NACK**.
+* Nếu nhiều client, dùng `ID` để phân biệt task.
+* Sau này có thể thêm **chữ ký số** hoặc **token** để xác thực client.
+
+---
+
+## 🚀 Khả năng mở rộng
+
+* Khi thêm loại task mới (ví dụ: Sudoku, AES challenge, reverse string…), chỉ cần thêm field `type` và `payload` mới.
+* Client cũ không hiểu thì bỏ qua, client mới thì parse được.
+
+---
+
+👉 Như vậy, giao thức sẽ giống một **API mini** trên socket, thay vì chỉ là chuỗi `"TASK:a+b"`.
+
+---
+
+Bạn có muốn mình **viết mẫu server & client (Python/C)** với protocol JSON như trên để thấy rõ workflow không?
